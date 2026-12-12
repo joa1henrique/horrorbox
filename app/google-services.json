@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "132674323952",
+    "project_id": "horroboxd",
+    "storage_bucket": "horroboxd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:132674323952:android:a5240a94db0e59936c0935",
+        "android_client_info": {
+          "package_name": "com.horrorbox"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABSVXVe9fZ3or7mOwVHuFZC4XarFoNgAQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

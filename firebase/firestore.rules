@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Coleções:
+//   users/{uid}                  perfil (o dono edita, o admin lê)
+//   users/{uid}/favorites/{id}   watchlist (o dono faz CRUD, o admin lê e remove)
+//   users/{uid}/notes/{id}       anotação privada (só o dono lê; nem o admin vê)
+//   admins/{uid}                 quem é admin (criado à mão no Console do Firebase)
+//
+// {id} é sempre "movie_<tmdbId>" ou "tv_<tmdbId>", então não existe favorito repetido.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['displayName', 'email', 'language', 'createdAt', 'updatedAt'])
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 80
+        && d.email == request.auth.token.email
+        && d.language in ['pt', 'en']
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    function validFavorite(d, id) {
+      return d.keys().hasOnly(['tmdbId', 'mediaType', 'title', 'posterPath', 'year', 'genre',
+                               'rating', 'status', 'watchedAt', 'addedAt', 'updatedAt'])
+        && d.tmdbId is int && d.tmdbId > 0
+        && d.mediaType in ['movie', 'tv']
+        && id == d.mediaType + '_' + string(d.tmdbId)
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 300
+        && (d.get('posterPath', null) == null
+            || (d.posterPath is string && d.posterPath.matches('^/[A-Za-z0-9_-]+[.](jpg|png|svg|webp)$')))
+        && (d.get('year', null) == null || (d.year is int && d.year >= 1870 && d.year <= 2200))
+        && (d.get('genre', null) == null || (d.genre is string && d.genre.size() <= 100))
+        && (d.get('rating', null) == null || (d.rating is number && d.rating >= 0 && d.rating <= 10))
+        && d.status in ['to_watch', 'watching', 'watched']
+        && (d.get('watchedAt', null) == null || d.watchedAt is timestamp)
+        && d.addedAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      match /favorites/{id} {
+        allow read, delete: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid)
+          && validFavorite(request.resource.data, id)
+          && request.resource.data.addedAt == request.time;
+        allow update: if isOwner(uid)
+          && validFavorite(request.resource.data, id)
+          && request.resource.data.addedAt == resource.data.addedAt;
+      }
+
+      match /notes/{id} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.updatedAt == request.time;
+        // O admin apaga a nota junto com o favorito, mas não consegue ler.
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // Permite ao painel listar os favoritos de todos os usuários (collectionGroup).
+    match /{path=**}/favorites/{id} {
+      allow read: if isAdmin();
+    }
+
+    // Cada um só descobre se ele próprio é admin. Ninguém escreve pelo app ou painel.
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+    }
+  }
+}

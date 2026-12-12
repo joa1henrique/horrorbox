@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HorrorBoxd · Painel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23ff7518'/><path d='M16 6c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-10z' fill='%232b1000'/></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><strong>HorrorBoxd</strong> <span data-i18n="panel"></span></div>
+    <div class="header-actions">
+      <span id="admin-email" class="muted"></span>
+      <div class="language" role="group" data-i18n-label="language">
+        <button type="button" data-lang="pt" lang="pt-BR">PT</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
+      <button type="button" id="logout" class="quiet" data-i18n="logout" hidden></button>
+    </div>
+  </header>
+
+  <main>
+    <p id="loading" class="center muted" role="status" data-i18n="loading"></p>
+
+    <form id="login" class="card" hidden>
+      <h1 data-i18n="loginTitle"></h1>
+      <label><span data-i18n="email"></span>
+        <input type="email" name="email" autocomplete="username" required></label>
+      <label><span data-i18n="password"></span>
+        <input type="password" name="password" autocomplete="current-password" required></label>
+      <p id="login-error" class="error" role="alert"></p>
+      <p id="login-info" role="status"></p>
+      <button type="submit" class="primary" data-i18n="login"></button>
+      <button type="button" id="forgot" class="link" data-i18n="forgot"></button>
+    </form>
+
+    <section id="dashboard" hidden>
+      <h1 data-i18n="title"></h1>
+      <dl class="stats">
+        <div><dt data-i18n="statRecords"></dt><dd id="stat-records"></dd></div>
+        <div><dt data-i18n="statUsers"></dt><dd id="stat-users"></dd></div>
+        <div><dt data-i18n="statTop"></dt><dd id="stat-top" class="text"></dd></div>
+        <div><dt data-i18n="statCorrupt"></dt><dd id="stat-corrupt"></dd></div>
+      </dl>
+
+      <div class="filters">
+        <label class="grow"><span data-i18n="search"></span>
+          <input type="search" id="search" data-i18n-placeholder="searchHint"></label>
+        <label><span data-i18n="user"></span><select id="filter-user"></select></label>
+        <label><span data-i18n="status"></span><select id="filter-status"></select></label>
+      </div>
+
+      <p id="data-error" class="error" role="alert"></p>
+      <p id="count" class="muted" role="status"></p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="movie"></th>
+            <th scope="col" data-i18n="user"></th>
+            <th scope="col" data-i18n="status"></th>
+            <th scope="col" data-i18n="rating"></th>
+            <th scope="col" data-i18n="addedAt"></th>
+            <th scope="col"><span class="sr-only" data-i18n="actions"></span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title" data-i18n="confirmTitle"></h2>
+    <p id="confirm-text"></p>
+    <p id="confirm-error" class="error" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" id="confirm-cancel" class="quiet" data-i18n="cancel"></button>
+      <button type="button" id="confirm-ok" class="danger" data-i18n="remove"></button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+</body>
+</html>

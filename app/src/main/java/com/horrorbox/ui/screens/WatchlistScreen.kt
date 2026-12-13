@@ -1,6 +1,7 @@
 package com.horrorbox.ui.screens
 
 import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
@@ -70,6 +71,7 @@ fun WatchlistScreen(
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
+                    Toast.makeText(context, "Erro de autenticação: $errString", Toast.LENGTH_SHORT).show()
                 }
             })
         }
@@ -268,7 +270,7 @@ fun WatchlistScreen(
                     }
 
                     Text(
-                        text = "Use a biometria ou o PIN/padrão configurado no seu dispositivo para desbloquear o cofre.",
+                        text = stringResource(R.string.biometric_instruction),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -278,7 +280,18 @@ fun WatchlistScreen(
                             if (isUnlocked) {
                                 isUnlocked = false
                             } else {
-                                biometricPrompt?.authenticate(promptInfo)
+                                val biometricManager = BiometricManager.from(context)
+                                val canAuth = biometricManager.canAuthenticate(
+                                    BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                )
+                                if (canAuth == BiometricManager.BIOMETRIC_SUCCESS && biometricPrompt != null) {
+                                    biometricPrompt.authenticate(promptInfo)
+                                } else {
+                                    // Fallback: If device doesn't have secure lock screen set up, unlock directly
+                                    isUnlocked = true
+                                    showToast = true
+                                    Toast.makeText(context, "Cofre desbloqueado (dispositivo sem bloqueio de tela ativo)", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         },
                         modifier = Modifier
@@ -297,7 +310,7 @@ fun WatchlistScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isUnlocked) "Bloquear Cofre Novamente" else "Desbloquear com Biometria / PIN",
+                            text = if (isUnlocked) stringResource(R.string.btn_lock_again) else stringResource(R.string.btn_unlock_biometric),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -341,6 +354,7 @@ fun WatchlistScreen(
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
+
 
                 IconButton(
                     onClick = { /* Sort */ },
@@ -547,12 +561,14 @@ fun SecretItemCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = if (isWatched) Icons.Default.CheckCircle else Icons.Default.Info,
-                            contentDescription = null,
-                            tint = if (isWatched) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(modifier = Modifier.size(16.dp)) {
+                            Icon(
+                                imageVector = if (isWatched) Icons.Default.CheckCircle else Icons.Default.Info,
+                                contentDescription = null,
+                                tint = if (isWatched) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.labelSmall,
@@ -567,6 +583,7 @@ fun SecretItemCard(
                         .size(48.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
                 ) {
+
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Remover",

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HorroBoxd</string>
+    <string name="app_name">Horrorbox</string>
     <string name="screen_home">Home</string>
     <string name="screen_details">Movie Details</string>
     <string name="screen_watchlist">Watchlist</string>
@@ -52,6 +52,12 @@
     <string name="filter_watched_count">Watched (1)</string>
     <string name="filter_towatch_count">To Watch (2)</string>
     <string name="toast_unlocked">Biometric vault successfully unlocked.</string>
+    <string name="biometric_instruction">Use the biometrics or PIN/pattern configured on your device to unlock the vault.</string>
+    <string name="btn_unlock_biometric">Unlock with Biometrics / PIN</string>
+    <string name="btn_lock_again">Lock Vault Again</string>
     <string name="note_title">Private Note</string>
+    <string name="load_more_title">Load More</string>
+    <string name="load_more_subtitle">Next page 👻</string>
+    <string name="load_more_footer">Following Page</string>
     <string name="note_text">"The raw atmosphere and documentary sound design remain impeccable. Rewatching in total darkness on Halloween elevated the experience."</string>
 </resources>

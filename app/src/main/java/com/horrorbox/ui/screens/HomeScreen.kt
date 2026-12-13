@@ -35,6 +35,9 @@ import coil.compose.AsyncImage
 import com.horrorbox.R
 import com.horrorbox.ui.viewmodel.HomeUiState
 import com.horrorbox.ui.viewmodel.HomeViewModel
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +141,7 @@ fun HomeScreen(
                     placeholder = {
                         Text(
                             text = stringResource(R.string.search_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     leadingIcon = {
@@ -417,7 +420,7 @@ fun MovieCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.BookmarkBorder,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.btn_favorite_add_named, title),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
@@ -496,10 +499,15 @@ fun MovieCard(
 fun LoadMoreCard(
     onClick: () -> Unit
 ) {
+
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(
+                role = Role.Button,
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer

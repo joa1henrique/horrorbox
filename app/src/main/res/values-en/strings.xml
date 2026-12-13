@@ -34,6 +34,14 @@
     <string name="score_reviews">14.2k verified community reviews</string>
     <string name="btn_favorite_add">Add to Favorites</string>
     <string name="btn_favorite_added">Favorited</string>
+    <string name="btn_favorite_add_named">Add %1$s to favorites</string>
+    <string name="load_more_a11y">Load more movies</string>
+    <string name="btn_biometric_info">Information about the biometric vault</string>
+    <string name="btn_sort">Sort</string>
+    <string name="btn_remove_named">Remove %1$s from watchlist</string>
+    <string name="note_for_movie">Private note about %1$s: %2$s</string>
+    <string name="btn_close_toast">Close message</string>
+    <string name="btn_profile">User profile</string>
     <string name="btn_trailer">Watch Official Trailer</string>
     <string name="tension_meter">Tension Meter</string>
     <string name="tension_desc">Gradual Suspense • 4 Scares</string>

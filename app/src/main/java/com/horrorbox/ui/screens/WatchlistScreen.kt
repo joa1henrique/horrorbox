@@ -33,12 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.ui.semantics.contentDescription
 import com.horrorbox.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -263,7 +265,7 @@ fun WatchlistScreen(
                         IconButton(onClick = { /* Info */ }) {
                             Icon(
                                 imageVector = Icons.Default.Info,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.btn_biometric_info),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -364,7 +366,7 @@ fun WatchlistScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.SwapVert,
-                        contentDescription = "Ordenar",
+                        contentDescription = stringResource(R.string.btn_sort),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -402,7 +404,7 @@ fun WatchlistScreen(
                         IconButton(onClick = { showToast = false }, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.btn_close_toast),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -583,18 +585,23 @@ fun SecretItemCard(
                         .size(48.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
                 ) {
-
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Remover",
+                        contentDescription = stringResource(R.string.btn_remove_named, title),
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
 
             AnimatedVisibility(visible = isUnlocked) {
+                val noteLabel = stringResource(R.string.note_for_movie, title, privateNote)
+
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clearAndSetSemantics {
+                            contentDescription = noteLabel
+                        },
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {

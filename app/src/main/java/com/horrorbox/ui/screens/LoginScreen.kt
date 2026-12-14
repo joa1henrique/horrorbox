@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -43,8 +45,11 @@ fun LoginScreen(
             TopAppBar(
                 title = { Text(if (isSignUp) stringResource(R.string.signup_title) else stringResource(R.string.login_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.semantics { contentDescription = "Voltar para a tela anterior" }
+                    ) {
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -100,7 +105,9 @@ fun LoginScreen(
                     label = { Text(stringResource(R.string.label_name)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Campo de texto para o nome" }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -112,7 +119,9 @@ fun LoginScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Campo de texto para o e-mail" }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -125,7 +134,9 @@ fun LoginScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Campo de texto para a senha" }
             )
 
             if (errorMessage != null) {
@@ -160,7 +171,8 @@ fun LoginScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(52.dp)
+                    .semantics { contentDescription = if (isSignUp) "Botão para cadastrar conta" else "Botão para entrar na conta" },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -181,7 +193,10 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            TextButton(onClick = { isSignUp = !isSignUp }) {
+            TextButton(
+                onClick = { isSignUp = !isSignUp },
+                modifier = Modifier.semantics { contentDescription = if (isSignUp) "Alternar para tela de entrar" else "Alternar para tela de cadastro" }
+            ) {
                 Text(
                     text = if (isSignUp) stringResource(R.string.prompt_have_account) else stringResource(R.string.prompt_no_account),
                     color = MaterialTheme.colorScheme.primary

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,7 +78,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocalFireDepartment,
-                                contentDescription = null,
+                                contentDescription = "Logo Horrorbox em destaque",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -97,14 +99,20 @@ fun HomeScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* Search action */ }) {
+                    IconButton(
+                        onClick = { /* Search action */ },
+                        modifier = Modifier.semantics { contentDescription = "Pesquisar filmes" }
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.btn_search),
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = onNavigateToWatchlist) {
+                    IconButton(
+                        onClick = onNavigateToWatchlist,
+                        modifier = Modifier.semantics { contentDescription = "Abrir watchlist segura" }
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
@@ -158,7 +166,7 @@ fun HomeScreen(
                         IconButton(onClick = { /* Filter action */ }) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
-                                contentDescription = stringResource(R.string.btn_filter),
+                                contentDescription = "Filtros avançados",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -174,7 +182,8 @@ fun HomeScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
+                        .semantics { contentDescription = "Campo de busca de filmes de terror" },
                     singleLine = true
                 )
             }
@@ -218,7 +227,8 @@ fun HomeScreen(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        ),
+                        modifier = Modifier.semantics { contentDescription = "Categoria de filtro: $category" }
                     )
                 }
             }
@@ -257,7 +267,8 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .weight(1f),
+                            .weight(1f)
+                            .semantics { contentDescription = "Carregando catálogo de filmes" },
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primaryContainer)
@@ -337,7 +348,8 @@ fun MovieCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Filme: $title, nota $rating" },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -354,7 +366,7 @@ fun MovieCard(
                 if (!posterPath.isNullOrBlank()) {
                     AsyncImage(
                         model = "https://image.tmdb.org/t/p/w500$posterPath",
-                        contentDescription = title,
+                        contentDescription = "Pôster do filme $title",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -456,10 +468,11 @@ fun MovieCard(
                         .align(Alignment.TopEnd)
                         .size(36.dp)
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .semantics { contentDescription = if (isFavorite) "Remover $title dos favoritos" else "Adicionar $title aos favoritos" }
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Check else Icons.Default.BookmarkBorder,
-                        contentDescription = null,
+                        contentDescription = if (isFavorite) "Remover $title dos favoritos" else "Adicionar $title aos favoritos",
                         tint = if (isFavorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
@@ -541,7 +554,8 @@ fun LoadMoreCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Carregar mais filmes para a lista" },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer

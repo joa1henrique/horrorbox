@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,10 +106,15 @@ fun WatchlistScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        IconButton(onClick = onNavigateBack, modifier = Modifier.size(40.dp)) {
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .semantics { contentDescription = "Voltar para a tela anterior" }
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Voltar",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -142,15 +149,21 @@ fun WatchlistScreen(
                 },
                 actions = {
                     if (currentUser != null) {
-                        IconButton(onClick = { authRepository.signOut() }) {
+                        IconButton(
+                            onClick = { authRepository.signOut() },
+                            modifier = Modifier.semantics { contentDescription = "Sair da conta" }
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Logout,
-                                contentDescription = stringResource(R.string.logout),
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
                     } else {
-                        TextButton(onClick = onNavigateToLogin) {
+                        TextButton(
+                            onClick = onNavigateToLogin,
+                            modifier = Modifier.semantics { contentDescription = "Ir para a tela de login" }
+                        ) {
                             Text(stringResource(R.string.btn_sign_in), color = MaterialTheme.colorScheme.primaryContainer, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -234,7 +247,8 @@ fun WatchlistScreen(
                         )
                         Button(
                             onClick = onNavigateToLogin,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            modifier = Modifier.semantics { contentDescription = "Fazer login ou criar conta" }
                         ) {
                             Text(stringResource(R.string.btn_login_signup), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                         }
@@ -325,7 +339,8 @@ fun WatchlistScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
+                                .height(48.dp)
+                                .semantics { contentDescription = if (isUnlocked) "Bloquear cofre novamente" else "Desbloquear cofre com biometria ou PIN" },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -380,7 +395,7 @@ fun WatchlistScreen(
                         IconButton(onClick = { showToast = false }, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = null,
+                                contentDescription = "Fechar aviso",
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -442,7 +457,9 @@ fun FirestoreItemCard(
     var noteInput by remember(favorite.note) { mutableStateOf(favorite.note ?: "") }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Item da watchlist: ${favorite.title}" },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -469,7 +486,7 @@ fun FirestoreItemCard(
                     if (!favorite.posterPath.isNullOrBlank()) {
                         AsyncImage(
                             model = "https://image.tmdb.org/t/p/w500${favorite.posterPath}",
-                            contentDescription = favorite.title,
+                            contentDescription = "Pôster do filme ${favorite.title}",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -527,7 +544,7 @@ fun FirestoreItemCard(
                                     Row(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Star,
@@ -559,7 +576,7 @@ fun FirestoreItemCard(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Box(modifier = Modifier.size(16.dp)) {
                             Icon(
@@ -582,10 +599,11 @@ fun FirestoreItemCard(
                     modifier = Modifier
                         .size(48.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
+                        .semantics { contentDescription = "Remover ${favorite.title} da watchlist" }
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Remover",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -630,7 +648,9 @@ fun FirestoreItemCard(
                             },
                             placeholder = { Text(stringResource(R.string.private_note_placeholder)) },
                             textStyle = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = "Campo de anotação privada para ${favorite.title}" }
                         )
                     }
                 }

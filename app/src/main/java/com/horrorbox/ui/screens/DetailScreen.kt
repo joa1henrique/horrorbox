@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,10 +82,15 @@ fun DetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        IconButton(onClick = onBackClick, modifier = Modifier.size(40.dp)) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .semantics { contentDescription = "Voltar para a tela anterior" }
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Voltar",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -97,10 +104,13 @@ fun DetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* Share */ }) {
+                    IconButton(
+                        onClick = { /* Share */ },
+                        modifier = Modifier.semantics { contentDescription = "Compartilhar detalhes do filme" }
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Compartilhar",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -162,7 +172,7 @@ fun DetailScreen(
                         .padding(bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Hero Banner with Movie Poster / Backdrop Image
+                    // Hero Banner with Movie Poster / Backdrop Image (contentDescription = null to avoid repetition since title is read below)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -173,7 +183,7 @@ fun DetailScreen(
                         if (!posterUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = "https://image.tmdb.org/t/p/w500$posterUrl",
-                                contentDescription = movie.title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -262,7 +272,8 @@ fun DetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 16.dp)
+                            .semantics(mergeDescendants = true) { }, // Group texts into a single accessibility node to prevent reading fragments separately
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -333,7 +344,8 @@ fun DetailScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 16.dp)
+                            .semantics(mergeDescendants = true) { },
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                     ) {
@@ -452,7 +464,8 @@ fun DetailScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp),
+                                .height(54.dp)
+                                .semantics { contentDescription = if (isFavorite) "Remover ${movie.title} dos favoritos" else "Adicionar ${movie.title} aos favoritos" },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -484,7 +497,8 @@ fun DetailScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
+                                .height(48.dp)
+                                .semantics { contentDescription = "Assistir trailer oficial de ${movie.title}" },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -510,7 +524,8 @@ fun DetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 16.dp)
+                            .semantics(mergeDescendants = true) { },
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(

@@ -20,6 +20,10 @@ build/
 # Local configuration file (sdk.dir, etc.)
 local.properties
 
+# Firebase configuration file
+google-services.json
+**/google-services.json
+
 # IDE files
 .idea/
 .vscode/

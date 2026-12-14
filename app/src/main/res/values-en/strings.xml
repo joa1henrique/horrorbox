@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HorroBoxd</string>
+    <string name="app_name">Horrorbox</string>
     <string name="screen_home">Home</string>
     <string name="screen_details">Movie Details</string>
     <string name="screen_watchlist">Watchlist</string>
@@ -25,7 +25,7 @@
     <string name="movie_witch">The Forest Witch</string>
     <string name="movie_witch_year">2024</string>
     <string name="movie_witch_subtitle">The Witchcraft: The Dark Legacy</string>
-    <string name="original_badge">HorroBoxd Original</string>
+    <string name="original_badge">Horrorbox Original</string>
     <string name="trending_badge">TRENDING #1 HORROR</string>
     <string name="ultra_hd">4K ULTRA HD</string>
     <string name="duration">1h 52m</string>
@@ -48,10 +48,40 @@
     <string name="biometric_unlocked_status">3 items unlocked this session</string>
     <string name="biometric_desc">Biometric Authentication Required to Unlock Hidden Synopses and Personal Notes.</string>
     <string name="biometric_btn">Unlock with Biometrics / Touch ID</string>
+    <string name="biometric_instruction">Use the biometrics or PIN/pattern configured on your device to unlock the vault.</string>
+    <string name="btn_unlock_biometric">Unlock with Biometrics / PIN</string>
+    <string name="btn_lock_again">Lock Vault Again</string>
     <string name="filter_all_count">All (3)</string>
     <string name="filter_watched_count">Watched (1)</string>
     <string name="filter_towatch_count">To Watch (2)</string>
     <string name="toast_unlocked">Biometric vault successfully unlocked.</string>
     <string name="note_title">Private Note</string>
     <string name="note_text">"The raw atmosphere and documentary sound design remain impeccable. Rewatching in total darkness on Halloween elevated the experience."</string>
+    <string name="load_more_title">Load More</string>
+    <string name="load_more_subtitle">Next page 👻</string>
+    <string name="load_more_footer">Following Page</string>
+    <string name="login_title">Sign in to Horrorbox</string>
+    <string name="signup_title">Create Account</string>
+    <string name="login_subtitle">Access your favorites and notes</string>
+    <string name="signup_subtitle">Your secure watchlist and notes</string>
+    <string name="label_name">Name</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="btn_sign_in">Sign In</string>
+    <string name="btn_sign_up">Sign Up</string>
+    <string name="prompt_have_account">Already have an account? Sign in</string>
+    <string name="prompt_no_account">Don\'t have an account? Sign up</string>
+    <string name="watchlist_empty">Your watchlist is empty. Add movies from the details screen!</string>
+    <string name="watchlist_login_prompt">Log in to save your favorite movies and notes to the cloud.</string>
+    <string name="btn_login_signup">Sign In / Sign Up</string>
+    <string name="logout">Sign Out</string>
+    <string name="connected_as">Connected as: </string>
+    <string name="guest_mode_prompt">Guest mode. Sign in to sync.</string>
+    <string name="device_authentication">Device Authentication</string>
+    <string name="private_note_vault">Private Note (Vault)</string>
+    <string name="private_note_placeholder">Write a private note...</string>
+    <string name="toast_removed_favorite">Removed from favorites</string>
+    <string name="toast_added_favorite">Added to favorites!</string>
+    <string name="toast_login_required">Sign in to favorite movies</string>
+    <string name="welcome_back">Welcome back</string>
 </resources>

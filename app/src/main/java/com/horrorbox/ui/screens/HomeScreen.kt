@@ -1,15 +1,19 @@
 package com.horrorbox.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Psychology
@@ -23,20 +27,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.horrorbox.R
+import com.horrorbox.data.Favorite
+import com.horrorbox.data.FavoritesRepository
+import com.horrorbox.data.MediaType
+import com.horrorbox.ui.viewmodel.HomeUiState
+import com.horrorbox.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onNavigateToDetail: () -> Unit,
+    onNavigateToDetail: (Int) -> Unit,
     onNavigateToWatchlist: () -> Unit,
+    viewModel: HomeViewModel = viewModel()
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("Todos") }
+    val searchQuery = viewModel.searchQuery
+    val selectedCategory = viewModel.selectedCategory
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadMovies()
+    }
 
     Scaffold(
         topBar = {
@@ -111,8 +132,6 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 32.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -121,7 +140,7 @@ fun HomeScreen(
             ) {
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = { viewModel.updateSearchQuery(it) },
                     placeholder = {
                         Text(
                             text = stringResource(R.string.search_hint),
@@ -181,7 +200,7 @@ fun HomeScreen(
                     val isSelected = selectedCategory == category
                     FilterChip(
                         selected = isSelected,
-                        onClick = { selectedCategory = category },
+                        onClick = { viewModel.updateCategory(category) },
                         label = { Text(category) },
                         leadingIcon = if (isSelected) {
                             {
@@ -204,12 +223,12 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -229,42 +248,68 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
-
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                MovieCard(
-                    title = stringResource(R.string.movie_shining),
-                    meta = stringResource(R.string.movie_shining_meta),
-                    rating = "8.4",
-                    genre = stringResource(R.string.category_psychological),
-                    tag = stringResource(R.string.cult_classic),
-                    onClick = onNavigateToDetail
-                )
-                MovieCard(
-                    title = stringResource(R.string.movie_hereditary),
-                    meta = stringResource(R.string.movie_hereditary_meta),
-                    rating = "7.3",
-                    genre = "Ocultismo Familiar",
-                    tag = stringResource(R.string.disturbing),
-                    onClick = onNavigateToDetail
-                )
-                MovieCard(
-                    title = stringResource(R.string.movie_scream),
-                    meta = "2023 • Matt Bettinelli-Olpin",
-                    rating = "6.6",
-                    genre = stringResource(R.string.category_slasher),
-                    tag = "Urban Slasher",
-                    onClick = onNavigateToDetail
-                )
+            when (val state = uiState) {
+                is HomeUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primaryContainer)
+                    }
+                }
+                is HomeUiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f)
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Erro ao carregar catálogo. Usando modo offline.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                is HomeUiState.Success -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        contentPadding = PaddingValues(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        items(state.movies) { movie ->
+                            MovieCard(
+                                title = movie.title,
+                                meta = movie.releaseDate ?: "2024",
+                                rating = movie.voteAverage.toString(),
+                                genre = "Terror / Suspense",
+                                tag = if (movie.voteAverage >= 8.0) "Top Rated" else "Terror",
+                                posterPath = movie.posterPath,
+                                movieId = movie.id,
+                                onClick = { onNavigateToDetail(movie.id) }
+                            )
+                        }
+
+                        if (state.hasMore) {
+                            item {
+                                LoadMoreCard(
+                                    onClick = { viewModel.loadMore() }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -277,11 +322,21 @@ fun MovieCard(
     rating: String,
     genre: String,
     tag: String,
-    onClick: () -> Unit
+    posterPath: String?,
+    movieId: Int,
+    onClick: () -> Unit,
+    favoritesRepository: FavoritesRepository = remember { FavoritesRepository() }
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val isFavoriteFlow = remember(movieId) {
+        favoritesRepository.isFavorite(MediaType.MOVIE, movieId.toLong())
+    }
+    val isFavorite by isFavoriteFlow.collectAsState(initial = false)
+
     Card(
         modifier = Modifier
-            .width(184.dp)
+            .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -296,25 +351,34 @@ fun MovieCard(
                     .aspectRatio(2f / 3f)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    MaterialTheme.colorScheme.surface
-                                )
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Psychology,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        modifier = Modifier.size(48.dp)
+                if (!posterPath.isNullOrBlank()) {
+                    AsyncImage(
+                        model = "https://image.tmdb.org/t/p/w500$posterPath",
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Psychology,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.size(48.dp)
+                        )
+                    }
                 }
 
                 Box(
@@ -356,7 +420,37 @@ fun MovieCard(
                 }
 
                 IconButton(
-                    onClick = { /* Bookmark action */ },
+                    onClick = {
+                        val currentUser = FirebaseAuth.getInstance().currentUser
+                        if (currentUser == null) {
+                            Toast.makeText(context, context.getString(R.string.toast_login_required), Toast.LENGTH_SHORT).show()
+                            return@IconButton
+                        }
+                        coroutineScope.launch {
+                            try {
+                                val favId = Favorite.idOf(MediaType.MOVIE, movieId.toLong())
+                                if (isFavorite) {
+                                    favoritesRepository.remove(favId)
+                                    Toast.makeText(context, context.getString(R.string.toast_removed_favorite), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    favoritesRepository.add(
+                                        Favorite(
+                                            tmdbId = movieId.toLong(),
+                                            mediaType = MediaType.MOVIE,
+                                            title = title,
+                                            posterPath = posterPath,
+                                            year = meta.take(4).toIntOrNull(),
+                                            genre = genre,
+                                            rating = rating.toDoubleOrNull()
+                                        )
+                                    )
+                                    Toast.makeText(context, context.getString(R.string.toast_added_favorite), Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Erro: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .padding(6.dp)
                         .align(Alignment.TopEnd)
@@ -364,9 +458,9 @@ fun MovieCard(
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.BookmarkBorder,
+                        imageVector = if (isFavorite) Icons.Default.Check else Icons.Default.BookmarkBorder,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = if (isFavorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -424,6 +518,87 @@ fun MovieCard(
                 ) {
                     Text(
                         text = tag,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = Icons.Default.PlayCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoadMoreCard(
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.load_more_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.load_more_subtitle),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f))
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.load_more_footer),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primaryContainer,
                         fontWeight = FontWeight.Bold

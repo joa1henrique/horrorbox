@@ -55,17 +55,11 @@
     <string name="filter_watched_count">Assistidos (1)</string>
     <string name="filter_towatch_count">Para Ver (2)</string>
     <string name="toast_unlocked">Cofre biométrico liberado com sucesso.</string>
-    <string name="biometric_instruction">Use a biometria ou o PIN/padrão configurado no seu dispositivo para desbloquear o cofre.</string>
-    <string name="btn_unlock_biometric">Desbloquear com Biometria / PIN</string>
-    <string name="btn_lock_again">Bloquear Cofre Novamente</string>
     <string name="note_title">Anotação Privada</string>
     <string name="load_more_title">Carregar Mais</string>
     <string name="load_more_subtitle">Próxima página 👻</string>
     <string name="load_more_footer">Página Seguinte</string>
     <string name="note_text">"A atmosfera crua e o design sonoro documental continuam impecáveis. Rever na escuridão total no Dia das Bruxas elevou a experiência."</string>
-    <string name="load_more_title">Carregar Mais</string>
-    <string name="load_more_subtitle">Próxima página 👻</string>
-    <string name="load_more_footer">Página Seguinte</string>
     <string name="login_title">Entrar no Horrorbox</string>
     <string name="signup_title">Criar Conta</string>
     <string name="login_subtitle">Acesse seus favoritos e notas</string>

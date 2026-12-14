@@ -1,12 +1,12 @@
 package com.horrorbox.ui.screens
 
+import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,12 +18,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.*
@@ -31,34 +30,48 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.horrorbox.R
+import com.horrorbox.data.AuthRepository
+import com.horrorbox.data.Favorite
+import com.horrorbox.data.FavoritesRepository
+import kotlinx.coroutines.launch
+
+fun Context.findFragmentActivity(): FragmentActivity? {
+    var ctx = this
+    while (ctx is ContextWrapper) {
+        if (ctx is FragmentActivity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WatchlistScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    favoritesRepository: FavoritesRepository = remember { FavoritesRepository() },
+    authRepository: AuthRepository = remember { AuthRepository() }
 ) {
     var isUnlocked by remember { mutableStateOf(false) }
-    var selectedFilter by remember { mutableStateOf("all") }
     var showToast by remember { mutableStateOf(false) }
 
+    val currentUser by authRepository.currentUser.collectAsState(initial = FirebaseAuth.getInstance().currentUser)
+    val favoritesList by favoritesRepository.favorites.collectAsState(initial = emptyList())
+    val coroutineScope = rememberCoroutineScope()
+
     val context = LocalContext.current
-    val activity = remember(context) {
-        var ctx = context
-        while (ctx is ContextWrapper) {
-            if (ctx is FragmentActivity) return@remember ctx
-            ctx = ctx.baseContext
-        }
-        null
-    }
+    val activity = remember(context) { context.findFragmentActivity() }
 
     val executor = ContextCompat.getMainExecutor(context)
     val biometricPrompt = remember(activity) {
@@ -71,7 +84,7 @@ fun WatchlistScreen(
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    Toast.makeText(context, "Erro de autenticação: $errString", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Autenticação cancelada ou falhou: $errString", Toast.LENGTH_SHORT).show()
                 }
             })
         }
@@ -128,12 +141,18 @@ fun WatchlistScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* Search */ }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.btn_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (currentUser != null) {
+                        IconButton(onClick = { authRepository.signOut() }) {
+                            Icon(
+                                imageVector = Icons.Default.Logout,
+                                contentDescription = stringResource(R.string.logout),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    } else {
+                        TextButton(onClick = onNavigateToLogin) {
+                            Text(stringResource(R.string.btn_sign_in), color = MaterialTheme.colorScheme.primaryContainer, fontWeight = FontWeight.Bold)
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -191,182 +210,141 @@ fun WatchlistScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.watchlist_desc),
+                    text = if (currentUser != null) "${stringResource(R.string.connected_as)}${currentUser?.email}" else stringResource(R.string.guest_mode_prompt),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            if (currentUser == null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.watchlist_login_prompt),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Button(
+                            onClick = onNavigateToLogin,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                        ) {
+                            Text(stringResource(R.string.btn_login_signup), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainer),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = if (isUnlocked) Icons.Default.LockOpen else Icons.Default.Fingerprint,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.biometric_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.Bold
-                                    )
                                     Icon(
-                                        imageVector = Icons.Default.VerifiedUser,
+                                        imageVector = if (isUnlocked) Icons.Default.LockOpen else Icons.Default.Fingerprint,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
-                                Text(
-                                    text = if (isUnlocked) stringResource(R.string.biometric_unlocked_status) else "Autenticação do Dispositivo",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.tertiary
-                                )
+                                Column {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.biometric_title),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.VerifiedUser,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.tertiary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (isUnlocked) "${favoritesList.size} itens" else stringResource(R.string.device_authentication),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
                             }
                         }
 
-                        IconButton(onClick = { /* Info */ }) {
+                        Text(
+                            text = stringResource(R.string.biometric_instruction),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Button(
+                            onClick = {
+                                if (isUnlocked) {
+                                    isUnlocked = false
+                                } else {
+                                    if (biometricPrompt != null) {
+                                        biometricPrompt.authenticate(promptInfo)
+                                    } else {
+                                        Toast.makeText(context, "Erro: Biometria não suportada neste contexto", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                imageVector = if (isUnlocked) Icons.Default.LockOpen else Icons.Default.Fingerprint,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isUnlocked) stringResource(R.string.btn_lock_again) else stringResource(R.string.btn_unlock_biometric),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
-
-                    Text(
-                        text = stringResource(R.string.biometric_instruction),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Button(
-                        onClick = {
-                            if (isUnlocked) {
-                                isUnlocked = false
-                            } else {
-                                val biometricManager = BiometricManager.from(context)
-                                val canAuth = biometricManager.canAuthenticate(
-                                    BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                                )
-                                if (canAuth == BiometricManager.BIOMETRIC_SUCCESS && biometricPrompt != null) {
-                                    biometricPrompt.authenticate(promptInfo)
-                                } else {
-                                    // Fallback: If device doesn't have secure lock screen set up, unlock directly
-                                    isUnlocked = true
-                                    showToast = true
-                                    Toast.makeText(context, "Cofre desbloqueado (dispositivo sem bloqueio de tela ativo)", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (isUnlocked) Icons.Default.LockOpen else Icons.Default.Fingerprint,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isUnlocked) stringResource(R.string.btn_lock_again) else stringResource(R.string.btn_unlock_biometric),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedFilter == "all",
-                        onClick = { selectedFilter = "all" },
-                        label = { Text(stringResource(R.string.filter_all_count)) },
-                        shape = RoundedCornerShape(50),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                    FilterChip(
-                        selected = selectedFilter == "watched",
-                        onClick = { selectedFilter = "watched" },
-                        label = { Text(stringResource(R.string.filter_watched_count)) },
-                        shape = RoundedCornerShape(50)
-                    )
-                    FilterChip(
-                        selected = selectedFilter == "towatch",
-                        onClick = { selectedFilter = "towatch" },
-                        label = { Text(stringResource(R.string.filter_towatch_count)) },
-                        shape = RoundedCornerShape(50)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-
-                IconButton(
-                    onClick = { /* Sort */ },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapVert,
-                        contentDescription = "Ordenar",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
@@ -411,47 +389,58 @@ fun WatchlistScreen(
                 }
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SecretItemCard(
-                    title = "O Massacre da Serra Elétrica",
-                    year = "1974",
-                    genre = "Slasher Clássico",
-                    rating = "7.9",
-                    statusText = "Assistido em 31/Out",
-                    isWatched = true,
-                    isUnlocked = isUnlocked,
-                    privateNote = stringResource(R.string.note_text)
-                )
-
-                SecretItemCard(
-                    title = "Midsommar: O Mal Não Espera a Noite",
-                    year = "2019",
-                    genre = "Folk Horror",
-                    rating = "8.1",
-                    statusText = "Para Ver",
-                    isWatched = false,
-                    isUnlocked = isUnlocked,
-                    privateNote = "\"Obra-prima alucinógena sobre rituais de solstício e dinâmicas de culto.\""
-                )
+            // Real Firestore Watchlist Items (Only shown if logged in)
+            if (currentUser != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (favoritesList.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.watchlist_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        favoritesList.forEach { favorite ->
+                            FirestoreItemCard(
+                                favorite = favorite,
+                                isUnlocked = isUnlocked,
+                                onDelete = {
+                                    coroutineScope.launch {
+                                        favoritesRepository.remove(favorite.id)
+                                    }
+                                },
+                                onNoteChange = { newNote ->
+                                    coroutineScope.launch {
+                                        favoritesRepository.setNote(favorite.id, newNote)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun SecretItemCard(
-    title: String,
-    year: String,
-    genre: String,
-    rating: String,
-    statusText: String,
-    isWatched: Boolean,
+fun FirestoreItemCard(
+    favorite: Favorite,
     isUnlocked: Boolean,
-    privateNote: String
+    onDelete: () -> Unit,
+    onNoteChange: (String) -> Unit
 ) {
+    var noteInput by remember(favorite.note) { mutableStateOf(favorite.note ?: "") }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -477,12 +466,21 @@ fun SecretItemCard(
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        modifier = Modifier.size(32.dp)
-                    )
+                    if (!favorite.posterPath.isNullOrBlank()) {
+                        AsyncImage(
+                            model = "https://image.tmdb.org/t/p/w500${favorite.posterPath}",
+                            contentDescription = favorite.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                     Surface(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -491,7 +489,7 @@ fun SecretItemCard(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f)
                     ) {
                         Text(
-                            text = year,
+                            text = favorite.year?.toString() ?: "2024",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -515,39 +513,41 @@ fun SecretItemCard(
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest
                             ) {
                                 Text(
-                                    text = genre,
+                                    text = favorite.genre ?: "Terror",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            if (favorite.rating != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Text(
-                                        text = rating,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Star,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primaryContainer,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = favorite.rating.toString(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
 
                         Text(
-                            text = title,
+                            text = favorite.title,
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -563,27 +563,26 @@ fun SecretItemCard(
                     ) {
                         Box(modifier = Modifier.size(16.dp)) {
                             Icon(
-                                imageVector = if (isWatched) Icons.Default.CheckCircle else Icons.Default.Info,
+                                imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = if (isWatched) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Text(
-                            text = statusText,
+                            text = "Status: ${favorite.status.key}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isWatched) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer
+                            color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 }
 
                 IconButton(
-                    onClick = { /* Remove */ },
+                    onClick = onDelete,
                     modifier = Modifier
                         .size(48.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
                 ) {
-
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Remover",
@@ -602,7 +601,7 @@ fun SecretItemCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -610,7 +609,7 @@ fun SecretItemCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.note_title).uppercase(),
+                                text = stringResource(R.string.private_note_vault),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
@@ -622,11 +621,16 @@ fun SecretItemCard(
                                 modifier = Modifier.size(14.dp)
                             )
                         }
-                        Text(
-                            text = privateNote,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontStyle = FontStyle.Italic
+
+                        OutlinedTextField(
+                            value = noteInput,
+                            onValueChange = { 
+                                noteInput = it
+                                onNoteChange(it)
+                            },
+                            placeholder = { Text(stringResource(R.string.private_note_placeholder)) },
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }

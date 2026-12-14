@@ -1,5 +1,6 @@
 package com.horrorbox.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Psychology
@@ -26,15 +28,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.horrorbox.R
+import com.horrorbox.data.Favorite
+import com.horrorbox.data.FavoritesRepository
+import com.horrorbox.data.MediaType
 import com.horrorbox.ui.viewmodel.HomeUiState
 import com.horrorbox.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +55,6 @@ fun HomeScreen(
     val selectedCategory = viewModel.selectedCategory
     val uiState by viewModel.uiState.collectAsState()
 
-    // Reload movies when entering the Home screen to respect any system language changes
     LaunchedEffect(Unit) {
         viewModel.loadMovies()
     }
@@ -126,7 +133,6 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Search Bar Section
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,7 +179,6 @@ fun HomeScreen(
                 )
             }
 
-            // Sub-Genre Chips
             val categories = listOf(
                 stringResource(R.string.category_all),
                 stringResource(R.string.category_psychological),
@@ -220,7 +225,6 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Section Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -248,7 +252,6 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Responsive Vertical Grid (Adaptive columns based on screen width)
             when (val state = uiState) {
                 is HomeUiState.Loading -> {
                     Box(
@@ -293,11 +296,11 @@ fun HomeScreen(
                                 genre = "Terror / Suspense",
                                 tag = if (movie.voteAverage >= 8.0) "Top Rated" else "Terror",
                                 posterPath = movie.posterPath,
+                                movieId = movie.id,
                                 onClick = { onNavigateToDetail(movie.id) }
                             )
                         }
 
-                        // Load More Card styled exactly like a MovieCard in both dimensions and structure
                         if (state.hasMore) {
                             item {
                                 LoadMoreCard(
@@ -320,8 +323,17 @@ fun MovieCard(
     genre: String,
     tag: String,
     posterPath: String?,
-    onClick: () -> Unit
+    movieId: Int,
+    onClick: () -> Unit,
+    favoritesRepository: FavoritesRepository = remember { FavoritesRepository() }
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val isFavoriteFlow = remember(movieId) {
+        favoritesRepository.isFavorite(MediaType.MOVIE, movieId.toLong())
+    }
+    val isFavorite by isFavoriteFlow.collectAsState(initial = false)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -408,7 +420,37 @@ fun MovieCard(
                 }
 
                 IconButton(
-                    onClick = { /* Bookmark action */ },
+                    onClick = {
+                        val currentUser = FirebaseAuth.getInstance().currentUser
+                        if (currentUser == null) {
+                            Toast.makeText(context, context.getString(R.string.toast_login_required), Toast.LENGTH_SHORT).show()
+                            return@IconButton
+                        }
+                        coroutineScope.launch {
+                            try {
+                                val favId = Favorite.idOf(MediaType.MOVIE, movieId.toLong())
+                                if (isFavorite) {
+                                    favoritesRepository.remove(favId)
+                                    Toast.makeText(context, context.getString(R.string.toast_removed_favorite), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    favoritesRepository.add(
+                                        Favorite(
+                                            tmdbId = movieId.toLong(),
+                                            mediaType = MediaType.MOVIE,
+                                            title = title,
+                                            posterPath = posterPath,
+                                            year = meta.take(4).toIntOrNull(),
+                                            genre = genre,
+                                            rating = rating.toDoubleOrNull()
+                                        )
+                                    )
+                                    Toast.makeText(context, context.getString(R.string.toast_added_favorite), Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Erro: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .padding(6.dp)
                         .align(Alignment.TopEnd)
@@ -416,9 +458,9 @@ fun MovieCard(
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.BookmarkBorder,
+                        imageVector = if (isFavorite) Icons.Default.Check else Icons.Default.BookmarkBorder,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = if (isFavorite) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -559,7 +601,7 @@ fun LoadMoreCard(
                         text = stringResource(R.string.load_more_footer),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        fontWeight = FontWeight.Bold.let { FontWeight.Bold }
+                        fontWeight = FontWeight.Bold
                     )
                     Icon(
                         imageVector = Icons.Default.PlayCircle,

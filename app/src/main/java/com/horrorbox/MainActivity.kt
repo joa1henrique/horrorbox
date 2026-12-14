@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.horrorbox.ui.screens.DetailScreen
 import com.horrorbox.ui.screens.HomeScreen
+import com.horrorbox.ui.screens.LoginScreen
 import com.horrorbox.ui.screens.WatchlistScreen
 import com.horrorbox.ui.theme.HorrorboxTheme
 
@@ -46,7 +47,14 @@ class MainActivity : FragmentActivity() {
                         }
                         composable("watchlist") {
                             WatchlistScreen(
-                                onNavigateBack = { navController.popBackStack() }
+                                onNavigateBack = { navController.popBackStack() },
+                                onNavigateToLogin = { navController.navigate("login") }
+                            )
+                        }
+                        composable("login") {
+                            LoginScreen(
+                                onLoginSuccess = { navController.popBackStack() },
+                                onBackClick = { navController.popBackStack() }
                             )
                         }
                     }

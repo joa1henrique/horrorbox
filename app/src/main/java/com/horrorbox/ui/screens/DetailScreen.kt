@@ -2,6 +2,7 @@ package com.horrorbox.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -13,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Schedule
@@ -39,9 +39,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
 import com.horrorbox.R
+import com.horrorbox.data.Favorite
+import com.horrorbox.data.FavoritesRepository
+import com.horrorbox.data.MediaType
 import com.horrorbox.ui.viewmodel.DetailUiState
 import com.horrorbox.ui.viewmodel.DetailViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,12 +59,18 @@ fun DetailScreen(
                 return DetailViewModel(movieId = movieId) as T
             }
         }
-    )
+    ),
+    favoritesRepository: FavoritesRepository = remember { FavoritesRepository() }
 ) {
-    var isFavorite by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
     val trailerKey by viewModel.trailerKey.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val isFavoriteFlow = remember(movieId) {
+        favoritesRepository.isFavorite(MediaType.MOVIE, movieId.toLong())
+    }
+    val isFavorite by isFavoriteFlow.collectAsState(initial = false)
 
     Scaffold(
         topBar = {
@@ -408,7 +419,37 @@ fun DetailScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
-                            onClick = { isFavorite = !isFavorite },
+                            onClick = {
+                                val currentUser = FirebaseAuth.getInstance().currentUser
+                                if (currentUser == null) {
+                                    Toast.makeText(context, context.getString(R.string.toast_login_required), Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                coroutineScope.launch {
+                                    try {
+                                        val favId = Favorite.idOf(MediaType.MOVIE, movieId.toLong())
+                                        if (isFavorite) {
+                                            favoritesRepository.remove(favId)
+                                            Toast.makeText(context, context.getString(R.string.toast_removed_favorite), Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            favoritesRepository.add(
+                                                Favorite(
+                                                    tmdbId = movie.id.toLong(),
+                                                    mediaType = MediaType.MOVIE,
+                                                    title = movie.title,
+                                                    posterPath = movie.posterPath,
+                                                    year = movie.releaseDate?.take(4)?.toIntOrNull(),
+                                                    genre = "Terror",
+                                                    rating = movie.voteAverage
+                                                )
+                                            )
+                                            Toast.makeText(context, context.getString(R.string.toast_added_favorite), Toast.LENGTH_SHORT).show()
+                                        }
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "Erro: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(54.dp),
